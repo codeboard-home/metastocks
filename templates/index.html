@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>종목 정보 관리 시스템</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-tertiary: #e8e8e8;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border-color: #ddd;
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --success-color: #16a34a;
+            --warning-color: #eab308;
+            --danger-color: #dc2626;
+            --foreign-color: #9333ea;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --bg-tertiary: #3d3d3d;
+            --text-primary: #f0f0f0;
+            --text-secondary: #a0a0a0;
+            --border-color: #444;
+            --accent-color: #3b82f6;
+            --accent-hover: #60a5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 네비게이션 */
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-tab {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .nav-tab.active {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .nav-tab:hover:not(.active) {
+            background: var(--bg-tertiary);
+        }
+
+        .theme-toggle {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        /* 통계 카드 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        /* 검색 영역 */
+        .search-area {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        select.search-input {
+            min-width: 150px;
+            flex: 0;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        /* 일괄 검색 */
+        .bulk-search {
+            display: none;
+        }
+
+        .bulk-search.show {
+            display: block;
+        }
+
+        .bulk-search textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 13px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            resize: vertical;
+        }
+
+        .bulk-search-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* 테이블 */
+        .table-container {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: var(--bg-secondary);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        th:hover {
+            background: var(--bg-tertiary);
+        }
+
+        th .sort-icon {
+            margin-left: 5px;
+            opacity: 0.5;
+        }
+
+        th.sorted .sort-icon {
+            opacity: 1;
+        }
+
+        tr:hover {
+            background: var(--bg-secondary);
+        }
+
+        tr {
+            cursor: pointer;
+        }
+
+        /* 테마 태그 */
+        .theme-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            margin: 2px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        /* 시장 배지 */
+        .market-badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .market-kospi {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .market-kosdaq {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        [data-theme="dark"] .market-kospi {
+            background: #1e3a5f;
+            color: #93c5fd;
+        }
+
+        [data-theme="dark"] .market-kosdaq {
+            background: #14532d;
+            color: #86efac;
+        }
+
+        /* 시총 그룹 */
+        .cap-group {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .cap-large { background: #fef3c7; color: #92400e; }
+        .cap-mid { background: #e0e7ff; color: #3730a3; }
+        .cap-small { background: #f3f4f6; color: #4b5563; }
+
+        [data-theme="dark"] .cap-large { background: #78350f; color: #fef3c7; }
+        [data-theme="dark"] .cap-mid { background: #3730a3; color: #e0e7ff; }
+        [data-theme="dark"] .cap-small { background: #374151; color: #d1d5db; }
+
+        /* 해외 기업 (peers) */
+        .foreign-company {
+            color: var(--foreign-color);
+            font-style: italic;
+        }
+
+        /* 모달 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 50px 20px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 800px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            background: var(--bg-primary);
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* 폼 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        /* 관리 탭 */
+        .admin-section {
+            display: none;
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .admin-section.show {
+            display: block;
+        }
+
+        .admin-section h3 {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .admin-section textarea {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 12px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .admin-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+        }
+
+        /* 칼럼 설정 */
+        .column-settings {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 200px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 50;
+        }
+
+        .column-settings.show {
+            display: block;
+        }
+
+        .column-settings label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .column-settings-wrapper {
+            position: relative;
+        }
+
+        /* 결과 없음 */
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .no-results h3 {
+            margin-bottom: 10px;
+        }
+
+        /* 로딩 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        /* 알림 */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 2000;
+            display: none;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 네비게이션 -->
+    <nav class="nav">
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="main">메인</button>
+            <button class="nav-tab" data-tab="admin">관리</button>
+        </div>
+        <button class="theme-toggle" id="themeToggle">🌙</button>
+    </nav>
+
+    <div class="container">
+        <!-- 통계 카드 -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="label">전체 종목</div>
+                <div class="value" id="statTotal">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">코스피</div>
+                <div class="value" id="statKospi">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">코스닥</div>
+                <div class="value" id="statKosdaq">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">테마</div>
+                <div class="value" id="statThemes">-</div>
+            </div>
+        </div>
+
+        <!-- 메인 탭 -->
+        <div id="mainTab">
+            <!-- 검색 영역 -->
+            <div class="search-area">
+                <div class="search-row">
+                    <input type="text" class="search-input" id="searchInput" placeholder="종목명, 코드, 사업내용 검색...">
+                    <select class="search-input" id="themeFilter">
+                        <option value="">전체 테마</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="openNewModal()">+ 신규</button>
+                    <div class="column-settings-wrapper">
+                        <button class="btn btn-secondary" onclick="toggleColumnSettings()">칼럼설정</button>
+                        <div class="column-settings" id="columnSettings"></div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="toggleBulkSearch()">일괄검색</button>
+                </div>
+                <div class="bulk-search" id="bulkSearch">
+                    <textarea id="bulkSearchInput" placeholder="여러 종목을 한번에 검색 (쉼표, 줄바꿈으로 구분)&#10;예: 005930, 000660, 셀트리온"></textarea>
+                    <div class="bulk-search-hint">종목코드, 종목명을 쉼표 또는 줄바꿈으로 구분하여 입력</div>
+                </div>
+            </div>
+
+            <!-- 테이블 -->
+            <div class="table-container">
+                <table id="stockTable">
+                    <thead>
+                        <tr id="tableHeader"></tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 관리 탭 -->
+        <div id="adminTab" style="display:none;">
+            <!-- FDR 업데이트 -->
+            <div class="admin-section show">
+                <h3>📥 FinanceDataReader 업데이트</h3>
+                <p style="margin-bottom:15px; color: var(--text-secondary);">
+                    FinanceDataReader를 통해 코스피/코스닥 전종목의 기본 정보(종목명, 시가총액)를 업데이트합니다.
+                </p>
+                <button class="btn btn-primary" onclick="updateFromFDR()" id="fdrBtn">FDR 업데이트 실행</button>
+                <div id="fdrResult" style="margin-top:15px;"></div>
+            </div>
+
+            <!-- 일괄 입력 -->
+            <div class="admin-section show">
+                <h3>📋 일괄 데이터 입력</h3>
+                <textarea id="bulkImportData" placeholder="헤더와 데이터를 탭(Tab)으로 구분하여 입력&#10;&#10;종목코드&#9;종목명&#9;테마&#9;섹터&#10;005930&#9;삼성전자&#9;AI, 반도체&#9;IT"></textarea>
+                <div class="admin-hint">
+                    첫 행은 컬럼명 (종목코드, 종목명, 시장, 시가총액, 섹터, 업종, 테마, 사업내용 등)<br>
+                    데이터는 탭(Tab)으로 구분, 행은 줄바꿈으로 구분
+                </div>
+                <button class="btn btn-primary" style="margin-top:15px;" onclick="bulkImport()">일괄 입력</button>
+                <div id="bulkImportResult" style="margin-top:15px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 종목 편집 모달 -->
+    <div class="modal-overlay" id="stockModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">종목 정보</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="stockForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>종목코드 *</label>
+                            <input type="text" name="code" id="formCode" required maxlength="6" placeholder="예: 005930">
+                        </div>
+                        <div class="form-group">
+                            <label>종목명 *</label>
+                            <input type="text" name="name" id="formName" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>시장</label>
+                            <select name="market" id="formMarket">
+                                <option value="">선택</option>
+                                <option value="코스피">코스피</option>
+                                <option value="코스닥">코스닥</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>시가총액 (원)</label>
+                            <input type="number" name="market_cap" id="formMarketCap">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>소속 그룹</label>
+                            <input type="text" name="conglomerate" id="formConglomerate" placeholder="예: 삼성, SK">
+                        </div>
+                        <div class="form-group">
+                            <label>섹터</label>
+                            <input type="text" name="sector" id="formSector" placeholder="예: IT, 헬스케어">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>업종</label>
+                            <input type="text" name="industry" id="formIndustry" placeholder="예: 반도체, 제약">
+                        </div>
+                        <div class="form-group">
+                            <label>밸류체인</label>
+                            <select name="value_chain" id="formValueChain">
+                                <option value="">선택</option>
+                                <option value="소재">소재</option>
+                                <option value="장비">장비</option>
+                                <option value="부품">부품</option>
+                                <option value="완제품">완제품</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>테마 (쉼표 구분)</label>
+                        <input type="text" name="themes" id="formThemes" placeholder="예: AI, 반도체, HBM">
+                    </div>
+                    <div class="form-group">
+                        <label>사업 내용</label>
+                        <textarea name="business_summary" id="formBusinessSummary" placeholder="주요 사업 내용 2~3문장"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>수혜 시나리오</label>
+                            <textarea name="bull_scenario" id="formBullScenario" placeholder="주가 상승 요인"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>리스크 시나리오</label>
+                            <textarea name="bear_scenario" id="formBearScenario" placeholder="주가 하락 요인"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>주요 고객사</label>
+                            <input type="text" name="customers" id="formCustomers" placeholder="쉼표로 구분">
+                        </div>
+                        <div class="form-group">
+                            <label>관련 종목</label>
+                            <input type="text" name="related_stocks" id="formRelatedStocks" placeholder="쉼표로 구분">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>동종업계 (해외는 괄호)</label>
+                            <input type="text" name="peers" id="formPeers" placeholder="예: SK하이닉스, (TSMC), (Micron)">
+                        </div>
+                        <div class="form-group">
+                            <label>원자재/환율 민감도</label>
+                            <input type="text" name="sensitivity" id="formSensitivity">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>메모</label>
+                        <textarea name="memo" id="formMemo" placeholder="자유 형식 메모"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+                <button class="btn btn-primary" onclick="saveStock()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================================
+        // 상태 변수
+        // ============================================================
+        let stocksData = [];
+        let currentSort = { col: 'name', dir: 'asc' };
+        let editMode = false;  // true: 수정, false: 신규
+        let currentCode = null;
+
+        // 컬럼 정의
+        const ALL_COLUMNS = [
+            { key: 'code', label: '종목코드', default: true },
+            { key: 'name', label: '종목명', default: true },
+            { key: 'market', label: '시장', default: true },
+            { key: 'market_cap_display', label: '시가총액', default: true, sortKey: 'market_cap' },
+            { key: 'market_cap_group', label: '시총구분', default: false },
+            { key: 'conglomerate', label: '그룹', default: false },
+            { key: 'sector', label: '섹터', default: true },
+            { key: 'industry', label: '업종', default: true },
+            { key: 'value_chain', label: '밸류체인', default: false },
+            { key: 'themes', label: '테마', default: true },
+            { key: 'business_summary', label: '사업내용', default: false },
+            { key: 'customers', label: '고객사', default: false },
+            { key: 'peers', label: '동종업계', default: false },
+        ];
+
+        // 표시 컬럼 (localStorage에서 로드)
+        let visibleColumns = JSON.parse(localStorage.getItem('visibleColumns')) || 
+            ALL_COLUMNS.filter(c => c.default).map(c => c.key);
+
+        // ============================================================
+        // 초기화
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTheme();
+            loadStats();
+            loadThemes();
+            loadStocks();
+            renderColumnSettings();
+            
+            // 이벤트 리스너
+            document.getElementById('searchInput').addEventListener('input', debounce(loadStocks, 300));
+            document.getElementById('themeFilter').addEventListener('change', loadStocks);
+            document.getElementById('bulkSearchInput').addEventListener('input', debounce(loadStocks, 500));
+            
+            // 탭 전환
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+            });
+
+            // 모달 외부 클릭 시 닫기
+            document.getElementById('stockModal').addEventListener('click', (e) => {
+                if (e.target.classList.contains('modal-overlay')) {
+                    closeModal();
+                }
+            });
+        });
+
+        // ============================================================
+        // API 호출
+        // ============================================================
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+                document.getElementById('statTotal').textContent = data.total.toLocaleString();
+                document.getElementById('statKospi').textContent = data.kospi.toLocaleString();
+                document.getElementById('statKosdaq').textContent = data.kosdaq.toLocaleString();
+                document.getElementById('statThemes').textContent = data.themes.toLocaleString();
+            } catch (e) {
+                console.error('통계 로드 실패:', e);
+            }
+        }
+
+        async function loadThemes() {
+            try {
+                const res = await fetch('/api/themes');
+                const themes = await res.json();
+                const select = document.getElementById('themeFilter');
+                select.innerHTML = '<option value="">전체 테마</option>';
+                themes.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.name;
+                    opt.textContent = `${t.name} (${t.stock_count})`;
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error('테마 로드 실패:', e);
+            }
+        }
+
+        async function loadStocks() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '<tr><td colspan="20" class="loading">로딩 중...</td></tr>';
+
+            try {
+                const params = new URLSearchParams();
+                
+                const q = document.getElementById('searchInput').value.trim();
+                if (q) params.set('q', q);
+                
+                const theme = document.getElementById('themeFilter').value;
+                if (theme) params.set('theme', theme);
+                
+                const bulkInput = document.getElementById('bulkSearchInput').value.trim();
+                if (bulkInput) params.set('codes', bulkInput);
+                
+                params.set('sort', currentSort.col);
+                params.set('dir', currentSort.dir);
+
+                const res = await fetch(`/api/stocks?${params}`);
+                stocksData = await res.json();
+                
+                renderTable();
+            } catch (e) {
+                console.error('종목 로드 실패:', e);
+                tbody.innerHTML = '<tr><td colspan="20" class="no-results"><h3>로드 실패</h3><p>다시 시도해주세요.</p></td></tr>';
+            }
+        }
+
+        // ============================================================
+        // 테이블 렌더링
+        // ============================================================
+        function renderTable() {
+            renderTableHeader();
+            renderTableBody();
+        }
+
+        function renderTableHeader() {
+            const thead = document.getElementById('tableHeader');
+            thead.innerHTML = '';
+            
+            visibleColumns.forEach(key => {
+                const col = ALL_COLUMNS.find(c => c.key === key);
+                if (!col) return;
+                
+                const th = document.createElement('th');
+                const sortKey = col.sortKey || col.key;
+                const isSorted = currentSort.col === sortKey;
+                
+                th.className = isSorted ? 'sorted' : '';
+                th.innerHTML = `${col.label}<span class="sort-icon">${isSorted ? (currentSort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span>`;
+                th.onclick = () => sortBy(sortKey);
+                
+                thead.appendChild(th);
+            });
+        }
+
+        function renderTableBody() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (stocksData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="20" class="no-results"><h3>검색 결과가 없습니다</h3><p>다른 검색어를 시도해보세요.</p></td></tr>';
+                return;
+            }
+            
+            stocksData.forEach(stock => {
+                const tr = document.createElement('tr');
+                tr.onclick = () => openEditModal(stock.code);
+                
+                visibleColumns.forEach(key => {
+                    const td = document.createElement('td');
+                    let value = stock[key] || '';
+                    
+                    // 특별 렌더링
+                    if (key === 'market') {
+                        if (value) {
+                            const cls = value === '코스피' ? 'market-kospi' : 'market-kosdaq';
+                            td.innerHTML = `<span class="market-badge ${cls}">${value}</span>`;
+                        }
+                    } else if (key === 'market_cap_group') {
+                        if (value) {
+                            const cls = value === '대형' ? 'cap-large' : (value === '중형' ? 'cap-mid' : 'cap-small');
+                            td.innerHTML = `<span class="cap-group ${cls}">${value}</span>`;
+                        }
+                    } else if (key === 'themes') {
+                        if (value) {
+                            td.innerHTML = value.split(',').map(t => 
+                                `<span class="theme-tag">${t.trim()}</span>`
+                            ).join('');
+                        }
+                    } else if (key === 'peers') {
+                        if (value) {
+                            td.innerHTML = formatPeers(value);
+                        }
+                    } else if (key === 'business_summary') {
+                        td.textContent = value.length > 50 ? value.substring(0, 50) + '...' : value;
+                        td.title = value;
+                    } else {
+                        td.textContent = value;
+                    }
+                    
+                    tr.appendChild(td);
+                });
+                
+                tbody.appendChild(tr);
+            });
+        }
+
+        function formatPeers(peers) {
+            return peers.split(',').map(p => {
+                p = p.trim();
+                if (p.startsWith('(') && p.endsWith(')')) {
+                    return `<span class="foreign-company">${p}</span>`;
+                }
+                return p;
+            }).join(', ');
+        }
+
+        // ============================================================
+        // 정렬
+        // ============================================================
+        function sortBy(col) {
+            if (currentSort.col === col) {
+                currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.col = col;
+                currentSort.dir = 'asc';
+            }
+            loadStocks();
+        }
+
+        // ============================================================
+        // 모달
+        // ============================================================
+        function openNewModal() {
+            editMode = false;
+            currentCode = null;
+            document.getElementById('modalTitle').textContent = '신규 종목 등록';
+            document.getElementById('stockForm').reset();
+            document.getElementById('formCode').disabled = false;
+            document.getElementById('stockModal').classList.add('show');
+        }
+
+        async function openEditModal(code) {
+            editMode = true;
+            currentCode = code;
+            document.getElementById('modalTitle').textContent = '종목 정보 수정';
+            document.getElementById('formCode').disabled = true;
+            
+            try {
+                const res = await fetch(`/api/stock/${code}`);
+                const stock = await res.json();
+                
+                if (stock.error) {
+                    showToast(stock.error, 'error');
+                    return;
+                }
+                
+                // 폼 채우기
+                document.getElementById('formCode').value = stock.code || '';
+                document.getElementById('formName').value = stock.name || '';
+                document.getElementById('formMarket').value = stock.market || '';
+                document.getElementById('formMarketCap').value = stock.market_cap || '';
+                document.getElementById('formConglomerate').value = stock.conglomerate || '';
+                document.getElementById('formSector').value = stock.sector || '';
+                document.getElementById('formIndustry').value = stock.industry || '';
+                document.getElementById('formValueChain').value = stock.value_chain || '';
+                document.getElementById('formThemes').value = stock.themes || '';
+                document.getElementById('formBusinessSummary').value = stock.business_summary || '';
+                document.getElementById('formBullScenario').value = stock.bull_scenario || '';
+                document.getElementById('formBearScenario').value = stock.bear_scenario || '';
+                document.getElementById('formCustomers').value = stock.customers || '';
+                document.getElementById('formRelatedStocks').value = stock.related_stocks || '';
+                document.getElementById('formPeers').value = stock.peers || '';
+                document.getElementById('formSensitivity').value = stock.sensitivity || '';
+                document.getElementById('formMemo').value = stock.memo || '';
+                
+                document.getElementById('stockModal').classList.add('show');
+            } catch (e) {
+                showToast('종목 정보를 불러올 수 없습니다.', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('stockModal').classList.remove('show');
+        }
+
+        async function saveStock() {
+            const form = document.getElementById('stockForm');
+            const formData = new FormData(form);
+            const data = {};
+            
+            formData.forEach((value, key) => {
+                if (value) {
+                    if (key === 'market_cap') {
+                        data[key] = parseInt(value) || null;
+                    } else {
+                        data[key] = value;
+                    }
+                }
+            });
+            
+            if (!data.code || !data.name) {
+                showToast('종목코드와 종목명은 필수입니다.', 'error');
+                return;
+            }
+            
+            try {
+                const url = editMode ? `/api/stock/${currentCode}` : '/api/stock';
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await res.json();
+                
+                if (result.ok) {
+                    showToast(editMode ? '수정되었습니다.' : '등록되었습니다.', 'success');
+                    closeModal();
+                    loadStocks();
+                    loadStats();
+                    loadThemes();
+                } else {
+                    showToast(result.error || '저장 실패', 'error');
+                }
+            } catch (e) {
+                showToast('저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // ============================================================
+        // 관리 기능
+        // ============================================================
+        async function updateFromFDR() {
+            const btn = document.getElementById('fdrBtn');
+            const result = document.getElementById('fdrResult');
+            
+            btn.disabled = true;
+            btn.textContent = '업데이트 중...';
+            result.innerHTML = '<span style="color: var(--text-secondary);">처리 중입니다. 잠시 기다려주세요...</span>';
+            
+            try {
+                const res = await fetch('/api/update-from-fdr', { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.ok) {
+                    result.innerHTML = `
+                        <span style="color: var(--success-color);">✓ 업데이트 완료</span><br>
+                        신규: ${data.new}개, 갱신: ${data.updated}개<br>
+                        ${data.delisted.length > 0 ? `상폐 의심: ${data.delisted.slice(0, 10).join(', ')}${data.delisted.length > 10 ? '...' : ''}` : ''}
+                    `;
+                    loadStats();
+                    loadStocks();
+                } else {
+                    result.innerHTML = `<span style="color: var(--danger-color);">✗ 오류: ${data.error}</span>`;
+                }
+            } catch (e) {
+                result.innerHTML = `<span style="color: var(--danger-color);">✗ 오류: ${e.message}</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'FDR 업데이트 실행';
+            }
+        }
+
+        async function bulkImport() {
+            const content = document.getElementById('bulkImportData').value.trim();
+            const result = document.getElementById('bulkImportResult');
+            
+            if (!content) {
+                showToast('입력 데이터가 없습니다.', 'error');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/bulk-import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content })
+                });
+                
+                const data = await res.json();
+                
+                if (data.ok) {
+                    result.innerHTML = `
+                        <span style="color: var(--success-color);">✓ 입력 완료</span><br>
+                        신규: ${data.new}개, 수정: ${data.updated}개
+                    `;
+                    loadStats();
+                    loadStocks();
+                    loadThemes();
+                } else {
+                    result.innerHTML = `<span style="color: var(--danger-color);">✗ 오류: ${data.error}</span>`;
+                }
+            } catch (e) {
+                result.innerHTML = `<span style="color: var(--danger-color);">✗ 오류: ${e.message}</span>`;
+            }
+        }
+
+        // ============================================================
+        // 칼럼 설정
+        // ============================================================
+        function renderColumnSettings() {
+            const container = document.getElementById('columnSettings');
+            container.innerHTML = '<div style="font-weight:600; margin-bottom:10px;">표시 컬럼</div>';
+            
+            ALL_COLUMNS.forEach(col => {
+                const label = document.createElement('label');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = visibleColumns.includes(col.key);
+                checkbox.onchange = () => toggleColumn(col.key);
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(col.label));
+                container.appendChild(label);
+            });
+        }
+
+        function toggleColumnSettings() {
+            const settings = document.getElementById('columnSettings');
+            settings.classList.toggle('show');
+        }
+
+        function toggleColumn(key) {
+            if (visibleColumns.includes(key)) {
+                visibleColumns = visibleColumns.filter(k => k !== key);
+            } else {
+                // 원래 순서 유지
+                const orderedCols = ALL_COLUMNS.filter(c => 
+                    visibleColumns.includes(c.key) || c.key === key
+                ).map(c => c.key);
+                visibleColumns = orderedCols;
+            }
+            localStorage.setItem('visibleColumns', JSON.stringify(visibleColumns));
+            renderTable();
+        }
+
+        // 외부 클릭 시 닫기
+        document.addEventListener('click', (e) => {
+            const wrapper = document.querySelector('.column-settings-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                document.getElementById('columnSettings').classList.remove('show');
+            }
+        });
+
+        // ============================================================
+        // UI 유틸리티
+        // ============================================================
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.nav-tab[data-tab="${tab}"]`).classList.add('active');
+            
+            document.getElementById('mainTab').style.display = tab === 'main' ? 'block' : 'none';
+            document.getElementById('adminTab').style.display = tab === 'admin' ? 'block' : 'none';
+        }
+
+        function toggleBulkSearch() {
+            const bulk = document.getElementById('bulkSearch');
+            bulk.classList.toggle('show');
+            if (!bulk.classList.contains('show')) {
+                document.getElementById('bulkSearchInput').value = '';
+                loadStocks();
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        // ============================================================
+        // 다크모드
+        // ============================================================
+        function loadTheme() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+            updateThemeToggle(theme);
+        }
+
+        function updateThemeToggle(theme) {
+            document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateThemeToggle(next);
+        });
+    </script>
+</body>
+</html>
